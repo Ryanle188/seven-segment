@@ -74,7 +74,7 @@ DP_OUT_H = 2
 SEGMENT_OUT_H = [ 23,  # A
                   25,  # B
                   18,  # C
-                   4,  # D
+                  22,  # D (moved from GPIO4: GPIO4 is damaged on our Pi)
                    3,  # E
                   15,  # F
                   24,  # G
