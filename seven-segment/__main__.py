@@ -11,12 +11,16 @@ from argparse import ArgumentParser
 
 from .display import *
 from .clock import Clock
+from .stopwatch import Stopwatch
+from .timer import Timer
 
 
 def main():
     clock = None
     channels_set = False
     clock_pattern = compile(r"([12]?)(\d):([0-5])(\d)")
+    # Timer start pattern MM:SS -> 1 or 2 digits for minutes, 00-59 seconds
+    timer_pattern = compile(r"(\d{1,2}):([0-5]\d)$")
 
     try:
         parser = ArgumentParser(description='Seven-Segment Clock Display')
@@ -72,12 +76,36 @@ def main():
                 sleep(1.0)
 
         elif args.mode == 'stopwatch':
-            # ADD YOUR CODE HERE (then remove 'pass')
-            pass
+            # Stopwatch starts in state A (000.0, LED off).
+            # Each button press/release moves A -> B -> C -> A.
+            print("Running 'stopwatch' mode ...")
+            print("Press and release the button to start/stop/reset")
+            clock = Stopwatch()
+            clock.start()
+            # Stay in 'stopwatch' mode until Ctrl+c
+            while True:
+                sleep(1.0)
 
         elif args.mode == 'timer':
-            # ADD YOUR CODE HERE (then remove 'pass')
-            pass
+            # The timer start time must be passed with -t / --timerstart
+            if args.timerstart is None:
+                raise ValueError("ERROR: Timer mode needs a start time, e.g. -t 05:00 (MM:SS)")
+
+            # Validate the MM:SS format (seconds must be 00-59)
+            m = timer_pattern.match(args.timerstart)
+            if m is None:
+                raise ValueError(f"ERROR: Invalid timerstart argument '{args.timerstart}'. Must be 'MM:SS'")
+            minutes = int(m.group(1))
+            seconds = int(m.group(2))
+            print(f"Timer set to {minutes:02d}:{seconds:02d}")
+
+            print("Running 'timer' mode ...")
+            clock = Timer()
+            clock.set_start_time(minutes, seconds)
+            clock.start()
+            # Stay in 'timer' mode until Ctrl+c
+            while True:
+                sleep(1.0)
 
         else:   # args.mode == 'freeform'
 
@@ -115,7 +143,7 @@ def main():
                 print("not a number")
 
             # Parse anything else
-            valid_char = ''.join(list(SEGS_FOR_CHAR.keys())).replace("-", "\\-").replace("[","\[").replace("]","\]")
+            valid_char = ''.join(list(SEGS_FOR_CHAR.keys())).replace("-", "\\-").replace("[","\\[").replace("]","\\]")
             print(valid_char)
             pattern = compile(
                 rf"([{valid_char}])?(\.)?([{valid_char}])?(\.)?(:)?([{valid_char}])?(\.)?(')?([{valid_char}])?(\.)?")
